@@ -79,6 +79,12 @@ scatter(46,'mesa',BIOMES[3],[0.55,1.15]);scatter(105,'snowpine',BIOMES[4],[0.65,
 scatter(42,'rock',BIOMES[4],[0.5,1.0]);scatter(44,'lantern',BIOMES[5],[0.7,1.0]);
 scatter(20,'house',BIOMES[5],[0.7,1.0]);scatter(16,'house',BIOMES[0],[0.65,0.9]);
 scatter(30,'blossom',BIOMES[2],[0.6,1.0]);scatter(110,'grass',BIOMES[1],[0.5,0.9]);
+scatter(190,'flower',BIOMES[0],[0.55,0.95]);scatter(150,'flower',BIOMES[1],[0.55,0.95]);
+scatter(170,'flower',BIOMES[2],[0.55,0.95]);scatter(70,'flower',BIOMES[5],[0.55,0.9]);
+scatter(120,'grass',BIOMES[0],[0.5,0.9]);scatter(90,'grass',BIOMES[2],[0.5,0.9]);
+const butterflies=[];
+for(let i=0;i<34;i++)butterflies.push({x:rr(120,4080),y:rr(120,2880),ph:rnd()*6.28,
+ hue:pick([18,42,200,275,330,160])});
 for(let i=0;i<24;i++){const p=ROUTE[i%ROUTE.length];shards.push({x:clamp(p[0]+rr(-420,420),60,WORLD.w-60),y:clamp(p[1]+rr(-420,420),60,WORLD.h-60),got:false,ph:rnd()*6.28});}
 LANDMARKS.forEach((L,i)=>npcs.push({x:L.x+64,y:L.y+36,name:L.keeper,line:L.line,hue:[200,130,90,40,20,210,190,350,45][i],ph:rnd()*6.28}));
 for(let i=0;i<14;i++)animals.push({x:rr(200,4000),y:rr(200,2800),vx:0,vy:0,t:rnd()*4,kind:i%3?'deer':'fox',ph:rnd()*6.28});
@@ -196,6 +202,14 @@ function drawGround(){for(const b of BIOMES){const x=SX(b.x),y=SY(b.y);
   for(let i=0;i<260;i++){ctx.fillStyle=r2()<.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.08)';
    ctx.beginPath();ctx.arc(x+r2()*b.w,y+r2()*b.h,2+r2()*5,0,6.29);ctx.fill();}
   ctx.restore();
+  // scalloped translucent fringe softens the hard biome rectangle edges
+  let s3=(b.x*3+b.y*17)|0;const r3=()=>{s3=(s3*1103515245+12345)&0x7fffffff;return s3/0x7fffffff};
+  ctx.fillStyle=b.ground;ctx.globalAlpha=0.5;
+  for(let i=0;i<46;i++){const t=r3(),edge=i%4;
+   const ex=edge<2?x+t*b.w:(edge===2?x:x+b.w),ey=edge<2?(edge===0?y:y+b.h):y+t*b.h;
+   if(ex<-90||ex>W+90||ey<-90||ey>H+90)continue;
+   ctx.beginPath();ctx.ellipse(ex,ey,34+r3()*58,20+r3()*34,r3()*3,0,6.29);ctx.fill();}
+  ctx.globalAlpha=1;
   label(x+b.w/2,y+54,b.name.toUpperCase(),21,'rgba(255,248,230,.55)');}
  // the stone route, worn pale with stepping slabs and a dashed guide
  ctx.lineCap='round';ctx.lineJoin='round';
@@ -204,6 +218,17 @@ function drawGround(){for(const b of BIOMES){const x=SX(b.x),y=SY(b.y);
   ROUTE.forEach((p,i)=>i?ctx.lineTo(SX(p[0]),SY(p[1])):ctx.moveTo(SX(p[0]),SY(p[1])));ctx.stroke();}
  ctx.strokeStyle='rgba(255,248,220,.65)';ctx.lineWidth=3;ctx.setLineDash([16,20]);ctx.beginPath();
  ROUTE.forEach((p,i)=>i?ctx.lineTo(SX(p[0]),SY(p[1])):ctx.moveTo(SX(p[0]),SY(p[1])));ctx.stroke();ctx.setLineDash([]);
+ // stepping slabs + edge pebbles along the route so the road reads as built stone
+ for(let i=0;i<ROUTE.length-1;i++){const[a,b]=[ROUTE[i],ROUTE[i+1]],segLen=dist(a[0],a[1],b[0],b[1]);
+  const steps=Math.floor(segLen/92);
+  for(let k=0;k<steps;k++){const t=(k+0.5)/steps,x=lerp(a[0],b[0],t),y=lerp(a[1],b[1],t);
+   const sx=SX(x),sy=SY(y);if(sx<-70||sx>W+70||sy<-70||sy>H+70)continue;
+   const wob=Math.sin(i*7.3+k*2.9)*13,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+   const px=sx+Math.cos(ang+1.57)*wob,py=sy+Math.sin(ang+1.57)*wob;
+   ellipse(px,py+4,25,11,'rgba(90,70,45,.35)');ellipse(px,py,24,10,'#e6d3ab');
+   ellipse(px-6,py-2,13,5,'rgba(255,250,230,.65)');
+   ellipse(sx+Math.cos(ang+1.57)*31,sy+Math.sin(ang+1.57)*31,6,4,'#b7a37e');
+   ellipse(sx-Math.cos(ang+1.57)*31,sy-Math.sin(ang+1.57)*31,6,4,'#b7a37e');}}
  // lake + river with animated sparkle
  ellipse(SX(LAKE.x),SY(LAKE.y),LAKE.rx,LAKE.ry,'#3d8fa8');ellipse(SX(LAKE.x),SY(LAKE.y),LAKE.rx-26,LAKE.ry-20,'#57b3c9');
  ctx.strokeStyle='#57b3c9';ctx.lineWidth=54;ctx.beginPath();
@@ -220,7 +245,26 @@ function drawGround(){for(const b of BIOMES){const x=SX(b.x),y=SY(b.y);
  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.5;
  for(let i=0;i<12;i++){const y=1500+i*130+Math.sin(G.t*1.6+i)*8;
   ctx.beginPath();ctx.arc(SX(4040+(i%3)*52),SY(y),22,0.2,2.6);ctx.stroke();}
- label(SX(4090),SY(1560),'THE NINTH SEA',17,'rgba(255,255,255,.75)');}
+ label(SX(4090),SY(1560),'THE NINTH SEA',17,'rgba(255,255,255,.75)');
+ // three lantern fishing boats riding the harbor swell
+ for(let i=0;i<3;i++){const bx=SX(4065+i*38),by=SY(1900+i*330)+Math.sin(G.t*1.3+i*2.1)*7;
+  if(bx<-160||bx>W+160||by<-160||by>H+160)continue;
+  ctx.fillStyle='#6b4226';ctx.beginPath();ctx.moveTo(bx-52,by);ctx.lineTo(bx+52,by);
+  ctx.lineTo(bx+34,by+24);ctx.lineTo(bx-34,by+24);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#4a3520';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,by-84);ctx.stroke();
+  ctx.fillStyle=i%2?'#f4ead2':'#e8b4a0';ctx.beginPath();ctx.moveTo(bx+4,by-82);
+  ctx.quadraticCurveTo(bx+52,by-48,bx+4,by-14);ctx.closePath();ctx.fill();
+  ellipse(bx-30,by-26,9,12,'#ffd873');ellipse(bx-30,by-26,20,20,'rgba(255,216,115,.28)');}
+ // soft cloud shadows drifting over the ground give the valley depth
+ for(const c of clouds){const x=SX(c.x)+70,y=SY(c.y)+110;
+  if(x<-380||x>W+380||y<-200||y>H+200)continue;
+  ellipse(x,y,c.s*1.15,c.s*0.34,'rgba(16,38,34,.13)');
+  ellipse(x-c.s*0.5,y+12,c.s*0.6,c.s*0.24,'rgba(16,38,34,.10)');}
+ // shoreline foam where the lake and the harbor sea meet the land
+ ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=3.5;
+ ctx.beginPath();ctx.ellipse(SX(LAKE.x),SY(LAKE.y),LAKE.rx+4+Math.sin(G.t*2)*4,LAKE.ry+3,0,0,6.29);ctx.stroke();
+ ctx.beginPath();for(let i=0;i<=22;i++){const y=1420+i*72,x=3976+Math.sin(G.t*1.8+i*1.3)*9;
+  i?ctx.lineTo(SX(x),SY(y)):ctx.moveTo(SX(x),SY(y));}ctx.stroke();}
 function drawProp(p){const x=SX(p.x),y=SY(p.y);if(x<-160||x>W+160||y<-220||y>H+160)return;
  const s=p.s,sway=Math.sin(G.t*1.4+p.x*0.01)*3;
  if(p.kind==='pine'||p.kind==='snowpine'){shadow(x,y,26*s,9*s);
@@ -243,6 +287,14 @@ function drawProp(p){const x=SX(p.x),y=SY(p.y);if(x<-160||x>W+160||y<-220||y>H+1
   ctx.lineWidth=3*s;for(let i=-2;i<3;i++){ctx.beginPath();ctx.moveTo(x+i*6*s,y);
    ctx.quadraticCurveTo(x+i*8*s+sway,y-26*s,x+i*11*s+sway*1.6,y-(40+Math.abs(i)*-5)*s);ctx.stroke();}
   if(p.kind==='reed')ellipse(x+sway,y-46*s,5*s,11*s,'#8a5a33');}
+ else if(p.kind==='flower'){ // five-petal meadow flowers in three colourways
+  ctx.strokeStyle='#4e7d33';ctx.lineWidth=2.6*s;ctx.beginPath();
+  ctx.moveTo(x,y);ctx.quadraticCurveTo(x+sway*0.5,y-14*s,x+sway,y-26*s);ctx.stroke();
+  const petal=['#ff8fb2','#ffd166','#c3a6ff'][Math.floor(p.v*3)%3];
+  for(let i=0;i<5;i++){const a=i/5*6.28-1.57;
+   ellipse(x+sway+Math.cos(a)*8*s,y-30*s+Math.sin(a)*8*s,6.5*s,4.5*s,petal);}
+  ellipse(x+sway,y-30*s,4.6*s,4.6*s,'#fff3b0');
+  ellipse(x+7*s,y-6*s,6*s,3*s,'#5da96e');}
  else if(p.kind==='cactus'){shadow(x,y,20*s,8*s);ctx.fillStyle='#3f8f5f';
   const r=(a,b,w2,h)=>{ctx.beginPath();ctx.roundRect(a,b,w2,h,9*s);ctx.fill();};
   r(x-11*s,y-86*s,22*s,86*s);r(x-34*s,y-62*s,15*s,34*s);r(x-34*s,y-62*s,26*s,14*s);
@@ -416,10 +468,11 @@ function drawSky(){const tint=skyTint();
   for(let i=0;i<42;i++){const x=(i*211+G.t*22)%W,y=H*0.45+((i*131)%(H*0.5))+Math.sin(G.t*2.2+i)*12;
    ellipse(x,y,3,3,`rgba(255,240,150,${na*(0.35+0.65*Math.abs(Math.sin(G.t*3+i*2)))})`);}}
  if(G.day>0.55&&G.day<0.86){const sx2=W*0.82,sy2=H*(0.62-(G.day-0.55)*1.1);
-  const g=ctx.createRadialGradient(sx2,sy2,4,sx2,sy2,190);
-  g.addColorStop(0,'rgba(255,190,90,.85)');g.addColorStop(1,'rgba(255,140,60,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx2,sy2,190,0,6.29);ctx.fill();
-  ellipse(sx2,sy2,40,40,'#ffd873');}
+  // warm glow only — a hard sun disc read as a ball sitting on the ground
+  const g=ctx.createRadialGradient(sx2,sy2,4,sx2,sy2,240);
+  g.addColorStop(0,'rgba(255,190,90,.42)');g.addColorStop(0.45,'rgba(255,160,80,.20)');
+  g.addColorStop(1,'rgba(255,140,60,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx2,sy2,240,0,6.29);ctx.fill();}
  for(const c of clouds){const x=SX(c.x),y=SY(c.y);if(x<-340||x>W+340||y<-160||y>H+160)continue;
   ctx.fillStyle=`rgba(255,255,255,${0.16+na*0.05})`;
   ellipse(x,y,c.s,c.s*0.30,'rgba(255,255,255,.16)');ellipse(x-c.s*0.45,y+8,c.s*0.55,c.s*0.22,'rgba(255,255,255,.13)');
@@ -459,7 +512,7 @@ function drawMap(x0,y0,mw,mh,full){const kx=mw/WORLD.w,ky=mh/WORLD.h;
  ellipse(px,py,full?6:4,full?6:4,'#c0392b');label(px,py-(full?20:15),'Wren',full?15:11,'#ffffff');
  ctx.restore();ctx.strokeStyle='rgba(232,200,122,.9)';ctx.lineWidth=2.5;
  ctx.beginPath();ctx.roundRect(x0,y0,mw,mh,full?18:12);ctx.stroke();
- label(x0+mw/2,y0-10,full?'🗺 THE NINTH TIDE ATLAS — six biomes, one stone route, nine bells':'🗺 ATLAS · M',full?22:14,'#ffe9ad');}
+ label(x0+mw/2,y0-12,full?'🗺 NINTH TIDE ATLAS — six biomes · nine bells':'🗺 ATLAS · M',full?22:14,'#ffe9ad');}
 // ---- frame ----
 function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*63)*G.shake*7:0;
  ctx.fillStyle='#17303c';ctx.fillRect(0,0,W,H);drawGround();
@@ -476,18 +529,27 @@ function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*
   {walk:P.walk,face:P.face,hop:P.hop,coat:'#c0392b',trim:'#ffd873',hair:'#5b3418',
    scarf:'#37d0a0',bell:true,name:'Wren — bell-runner'})});
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ // butterflies looping over the meadows, wings flapping
+ for(const bf of butterflies){const bx=SX(bf.x+Math.sin(G.t*0.7+bf.ph)*66);
+  const by=SY(bf.y+Math.cos(G.t*0.53+bf.ph*1.7)*44)-34+Math.sin(G.t*3.1+bf.ph)*7;
+  if(bx<-50||bx>W+50||by<-50||by>H+50)continue;
+  const flap=Math.abs(Math.sin(G.t*13+bf.ph))*0.85+0.15;
+  ctx.fillStyle=`hsl(${bf.hue},82%,68%)`;
+  ellipse(bx-8*flap,by-3,8*flap+2,5.5,`hsl(${bf.hue},82%,68%)`);
+  ellipse(bx+8*flap,by-3,8*flap+2,5.5,`hsl(${bf.hue},82%,68%)`);
+  ellipse(bx,by,2.2,6,'#31435c');}
  // objective arrow + distance to the next bell
  if(!G.won){const L=LANDMARKS[G.bell],d=Math.round(dist(P.x,P.y,L.x,L.y));
-  const a=Math.atan2(L.y-P.y,L.x-P.x),ax=W/2+Math.cos(a)*150,ay=H/2+Math.sin(a)*118;
-  if(d>190){ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd873';
+  const a=Math.atan2(L.y-P.y,L.x-P.x),ax=W/2+Math.cos(a)*168,ay=H/2+Math.sin(a)*132;
+  if(d>260){ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd873';
    ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(-14,-13);ctx.lineTo(-6,0);ctx.lineTo(-14,13);
    ctx.closePath();ctx.fill();ctx.restore();
    label(ax,ay-26,`${L.icon} ${d}m`,16,'#ffd873');}}
  drawSky();
  drawMap(W-252,H-252,236,168,false); // minimap above the clock panel
  if(G.map){ctx.fillStyle='rgba(4,16,24,.72)';ctx.fillRect(0,0,W,H);
-  drawMap(120,118,W-240,H-228,true);
-  label(W/2+90,H-58,'White dot = Wren · orange = sail-cart · cyan ✦ = shards · bells in route order · M closes',16,'#cfe8dd');}
+  drawMap(150,122,W-300,H-236,true);
+  label(W/2,H-62,'White dot = Wren · orange = sail-cart · cyan ✦ = shards · M closes',16,'#cfe8dd');}
  if(G.paused){ctx.fillStyle='rgba(4,16,24,.55)';ctx.fillRect(0,0,W,H);
   label(W/2,H/2,'⏸ PAUSED — P to resume',40,'#ffe9ad');}
  if(!G.started&&!location.hash){ctx.fillStyle='rgba(4,16,24,.38)';ctx.fillRect(0,0,W,H);
@@ -504,6 +566,7 @@ function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*
 function stage(hash){const go=(x,y,day,bells,shardN,cart)=>{P.x=x;P.y=y;cam.x=x;cam.y=y;G.day=day;
    G.bell=bells;G.shards=shardN;G.started=true;G.map=false;G.won=false;
    LANDMARKS.forEach((L,i)=>L.rung=i<bells);shards.forEach((s,i)=>s.got=i<shardN);
+   G.talked=new Set(npcs.slice(0,Math.min(bells,9)).map(n=>n.name));
    if(cart){P.inCart=true;CART.x=x;CART.y=y+16;CART.angle=-0.4;CART.speed=240;CART.sail=1;G.gust=1.6;}
    else{P.inCart=false;CART.x=x+130;CART.y=y+70;CART.sail=0.4;}
    document.getElementById('tod').textContent=day<0.45?'☀ Morning':day<0.62?'☀ Afternoon':day<0.78?'🌇 Golden hour':'🌆 Dusk';
