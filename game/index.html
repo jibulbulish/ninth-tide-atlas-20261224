@@ -202,10 +202,22 @@ function drawGround(){for(const b of BIOMES){const x=SX(b.x),y=SY(b.y);
   for(let i=0;i<260;i++){ctx.fillStyle=r2()<.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.08)';
    ctx.beginPath();ctx.arc(x+r2()*b.w,y+r2()*b.h,2+r2()*5,0,6.29);ctx.fill();}
   ctx.restore();
+  // wind-rippled ground texture per biome: dune arcs in the canyon,
+  // grass swirls on the steppe, snow drifts up high, leaf litter in pines
+  ctx.save();ctx.beginPath();ctx.rect(x,y,b.w,b.h);ctx.clip();
+  let s4=(b.x*11+b.y*5)|0;const r4=()=>{s4=(s4*1103515245+12345)&0x7fffffff;return s4/0x7fffffff};
+  const ripCol=b.name.includes('Canyon')?'rgba(255,220,180,.28)':b.name.includes('Steppe')?'rgba(120,90,20,.20)'
+   :b.name.includes('Snowcap')?'rgba(255,255,255,.55)':b.name.includes('Pinewood')?'rgba(20,60,35,.30)':'rgba(255,255,255,.14)';
+  ctx.strokeStyle=ripCol;ctx.lineWidth=3;
+  for(let i=0;i<90;i++){const rx=x+r4()*b.w,ry=y+r4()*b.h,rw=26+r4()*54;
+   if(rx<-90||rx>W+90||ry<-60||ry>H+60)continue;
+   ctx.beginPath();ctx.arc(rx,ry,rw,Math.PI*1.08,Math.PI*1.72);ctx.stroke();
+   ctx.beginPath();ctx.arc(rx+rw*0.4,ry+9,rw*0.62,Math.PI*1.08,Math.PI*1.72);ctx.stroke();}
+  ctx.restore();
   // scalloped translucent fringe softens the hard biome rectangle edges
   let s3=(b.x*3+b.y*17)|0;const r3=()=>{s3=(s3*1103515245+12345)&0x7fffffff;return s3/0x7fffffff};
-  ctx.fillStyle=b.ground;ctx.globalAlpha=0.5;
-  for(let i=0;i<46;i++){const t=r3(),edge=i%4;
+  ctx.fillStyle=b.ground;ctx.globalAlpha=0.62;
+  for(let i=0;i<110;i++){const t=r3(),edge=i%4;
    const ex=edge<2?x+t*b.w:(edge===2?x:x+b.w),ey=edge<2?(edge===0?y:y+b.h):y+t*b.h;
    if(ex<-90||ex>W+90||ey<-90||ey>H+90)continue;
    ctx.beginPath();ctx.ellipse(ex,ey,34+r3()*58,20+r3()*34,r3()*3,0,6.29);ctx.fill();}
@@ -237,6 +249,25 @@ function drawGround(){for(const b of BIOMES){const x=SX(b.x),y=SY(b.y);
  for(let i=0;i<26;i++){const t=((G.t*0.05+i/26)%1+1)%1,seg=clamp(Math.floor(t*5),0,RIVER.length-2),f=clamp(t*5-seg,0,1);
   const x=lerp(RIVER[seg][0],RIVER[seg+1][0],f),y=lerp(RIVER[seg][1],RIVER[seg+1][1],f);
   ctx.beginPath();ctx.arc(SX(x),SY(y),7+4*Math.sin(G.t*3+i),0.4,2.4);ctx.stroke();}
+ // lily pads, reeds and sun-glints make Mirror Lake read as living water, not a blue disc
+ for(let i=0;i<16;i++){const a=i*2.399,rad=0.25+((i*37)%60)/100;
+  const lx=SX(LAKE.x+Math.cos(a)*LAKE.rx*rad),ly=SY(LAKE.y+Math.sin(a)*LAKE.ry*rad)+Math.sin(G.t*1.8+i)*2;
+  if(lx<-60||lx>W+60||ly<-60||ly>H+60)continue;
+  ellipse(lx,ly,17,7,'#3f8f5f');ellipse(lx-4,ly-2,10,4,'#57ab74');
+  if(i%4===0)ellipse(lx+8,ly-5,5,5,'#ffb7d5');}
+ ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;
+ for(let i=0;i<22;i++){const a=i*1.71+Math.sin(G.t*0.9+i)*0.08,rad=((i*53)%85)/100;
+  const gx=SX(LAKE.x+Math.cos(a)*LAKE.rx*rad),gy=SY(LAKE.y+Math.sin(a)*LAKE.ry*rad);
+  if(gx<-40||gx>W+40||gy<-40||gy>H+40)continue;
+  const tw=0.35+0.65*Math.abs(Math.sin(G.t*2.6+i*1.9));
+  ctx.globalAlpha=tw;ctx.beginPath();ctx.moveTo(gx-9,gy);ctx.lineTo(gx+9,gy);ctx.stroke();}
+ ctx.globalAlpha=1;
+ ctx.strokeStyle='#4a7d4f';ctx.lineWidth=3;
+ for(let i=0;i<26;i++){const a=i/26*6.28,rx2=SX(LAKE.x+Math.cos(a)*(LAKE.rx+8)),ry2=SY(LAKE.y+Math.sin(a)*(LAKE.ry+6));
+  if(rx2<-40||rx2>W+40||ry2<-60||ry2>H+40)continue;
+  const sw=Math.sin(G.t*2+i*1.3)*5;
+  ctx.beginPath();ctx.moveTo(rx2,ry2);ctx.quadraticCurveTo(rx2+sw,ry2-18,rx2+sw*1.6,ry2-34);ctx.stroke();
+  ellipse(rx2+sw*1.6,ry2-36,3.4,6,'#8a6b3a');}
  label(SX(LAKE.x),SY(LAKE.y),'Mirror Lake',18,'rgba(255,255,255,.8)');
  // harbor sea along the east edge
  const sea=ctx.createLinearGradient(SX(3980),0,SX(4200),0);
@@ -336,10 +367,34 @@ function drawLandmark(L,i){const x=SX(L.x),y=SY(L.y);if(x<-260||x>W+260||y<-320|
   g.addColorStop(1,'rgba(255,216,115,.5)');ctx.fillStyle=g;ctx.fillRect(x-17*pu,y-330,34*pu,330);
   ctx.strokeStyle='rgba(255,216,115,.9)';ctx.lineWidth=3.5;ctx.beginPath();
   ctx.ellipse(x,y,86*pu,30*pu,0,0,6.29);ctx.stroke();
+  const pu2=1+Math.sin(G.t*3.2+2.1)*0.10; // counter-pulsing outer ring
+  ctx.strokeStyle='rgba(255,216,115,.45)';ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.ellipse(x,y,118*pu2,42*pu2,0,0,6.29);ctx.stroke();
+  for(let k=0;k<16;k++){ // golden motes spiralling up the beacon pillar
+   const ph=(G.t*0.16+k/16)%1,ma=k*2.4+G.t*1.7,mr=30*(1-ph*0.55);
+   ellipse(x+Math.cos(ma)*mr,y-14-ph*300,3.6*(1-ph)+1.2,3.6*(1-ph)+1.2,
+    `rgba(255,224,140,${0.9*(1-ph)})`);}
   label(x,y-348,'▼ NEXT BELL ▼',19,'#ffd873');}
  shadow(x,y,86,24,0.32);
  ellipse(x,y,92,32,'#e8dcc0');ellipse(x,y-4,78,26,'#f4ead2'); // shrine plaza
  ctx.strokeStyle='#b09a6e';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y-4,58,19,0,0,6.29);ctx.stroke();
+ // ring of standing stones + offering lanterns around every plaza, so each bell
+ // reads as a built place in screenshots instead of a bell on bare ground
+ for(let k=0;k<10;k++){const a=k/10*6.28+0.31,sx2=x+Math.cos(a)*112,sy2=y+Math.sin(a)*40;
+  const sh=26+((k*29+i*13)%22);
+  shadow(sx2,sy2,13,5,0.3);
+  ctx.fillStyle=k%2?'#9b8b74':'#b3a184';
+  ctx.beginPath();ctx.moveTo(sx2-10,sy2);ctx.lineTo(sx2-7,sy2-sh);
+  ctx.quadraticCurveTo(sx2,sy2-sh-9,sx2+7,sy2-sh);ctx.lineTo(sx2+10,sy2);
+  ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,250,235,.5)';ctx.fillRect(sx2-6,sy2-sh+4,4,sh-8);}
+ for(const dx of[-84,84]){const lx=x+dx,ly=y+18; // stone lanterns flanking the plaza
+  ctx.fillStyle='#8d8272';ctx.fillRect(lx-4,ly-34,8,34);
+  ctx.fillStyle='#a89a84';ctx.beginPath();ctx.moveTo(lx-15,ly-44);ctx.lineTo(lx,ly-58);
+  ctx.lineTo(lx+15,ly-44);ctx.closePath();ctx.fill();
+  const fl=0.75+0.25*Math.sin(G.t*7+dx);
+  ellipse(lx,ly-38,7,8,`rgba(255,205,110,${fl})`);
+  ellipse(lx,ly-38,20,16,`rgba(255,190,90,${0.20*fl+nightAmt()*0.25})`);}
  // twin posts, crossbeam, hanging tide-bell, pennant banners
  for(const dx of[-52,52]){ctx.fillStyle='#6b4226';ctx.fillRect(x+dx-7,y-168,14,168);
   ctx.fillStyle='#8a5a33';ctx.fillRect(x+dx-7,y-168,5,168);ellipse(x+dx,y-172,11,8,'#c9862f');}
@@ -426,7 +481,19 @@ function drawCart(){const x=SX(CART.x),y=SY(CART.y);if(x<-240||x>W+240||y<-300||
  label(34+billow*0.42,-126,'🔔',24);
  ctx.fillStyle='#a83232';ctx.beginPath();ctx.moveTo(0,-198);ctx.lineTo(46,-188+Math.sin(G.t*7)*4);
  ctx.lineTo(0,-178);ctx.closePath();ctx.fill();
- if(Math.abs(CART.speed)>60)for(let i=0;i<7;i++)ellipse(-84-i*17,-12+Math.sin(G.t*9+i)*5,10+i*2,6+i,'rgba(240,230,205,.4)');
+ // festival bunting strung from the masthead down to the stern post
+ ctx.strokeStyle='rgba(90,60,35,.8)';ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(0,-196);ctx.quadraticCurveTo(-46,-128,-70,-56);ctx.stroke();
+ const bunt=['#c0392b','#f2b84b','#2f8f7a','#2f6f8f','#e07f35'];
+ for(let k=0;k<6;k++){const bt=(k+0.5)/6,bx=2*(1-bt)*bt*-46+bt*bt*-70,
+  by=(1-bt)*(1-bt)*-196+2*(1-bt)*bt*-128+bt*bt*-56+Math.sin(G.t*6+k*1.3)*2.5;
+  ctx.fillStyle=bunt[k%5];ctx.beginPath();ctx.moveTo(bx-7,by);ctx.lineTo(bx+7,by);
+  ctx.lineTo(bx,by+15);ctx.closePath();ctx.fill();}
+ if(Math.abs(CART.speed)>60){for(let i=0;i<7;i++)ellipse(-84-i*17,-12+Math.sin(G.t*9+i)*5,10+i*2,6+i,'rgba(240,230,205,.4)');
+  ctx.strokeStyle='rgba(255,248,230,.55)';ctx.lineWidth=2.5;ctx.lineCap='round';
+  for(let i=0;i<5;i++){const wy=-150+i*30+Math.sin(G.t*11+i*2)*4, // wind streaks past the sail
+   wx=-30-((G.t*340+i*67)%190);
+   ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx+34+G.gust*16,wy);ctx.stroke();}}
  ctx.restore();label(x,y+30,P.inCart?'⛵ sail-cart — you are aboard':'⛵ sail-cart — press E to board',15,'#ffe9ad');}
 // ---- wildlife, shards, weather, sky ----
 function drawAnimal(a){const x=SX(a.x),y=SY(a.y);if(x<-90||x>W+90||y<-90||y>H+90)return;
@@ -493,7 +560,19 @@ function drawSky(){const tint=skyTint();
 // ---- minimap (always on) + full atlas (M): map, route, landmarks ----
 function drawMap(x0,y0,mw,mh,full){const kx=mw/WORLD.w,ky=mh/WORLD.h;
  ctx.save();ctx.beginPath();ctx.roundRect(x0,y0,mw,mh,full?18:12);ctx.clip();
- for(const b of BIOMES){ctx.fillStyle=b.ground;ctx.fillRect(x0+b.x*kx,y0+b.y*ky,b.w*kx,b.h*ky);}
+ for(const b of BIOMES){ctx.fillStyle=b.ground;ctx.fillRect(x0+b.x*kx,y0+b.y*ky,b.w*kx,b.h*ky);
+  // hand-inked biome blobs + names so the atlas reads as a drawn chart, not flat tiles
+  ctx.fillStyle=b.ground2;ctx.globalAlpha=0.55;
+  for(let i=0;i<7;i++){const bx=x0+(b.x+b.w*(0.16+((i*37)%68)/100))*kx,by=y0+(b.y+b.h*(0.18+((i*53)%64)/100))*ky;
+   ctx.beginPath();ctx.ellipse(bx,by,b.w*kx*0.17,b.h*ky*0.15,i*0.7,0,6.29);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(full)label(x0+(b.x+b.w/2)*kx,y0+(b.name.includes('Snowcap')?b.y+1020:b.y+b.h-46)*ky,b.name.toUpperCase(),15,'rgba(255,248,230,.72)');}
+ if(full){ // compass rose in the chart corner, clear of the quest panel
+  const cx2=x0+58,cy2=y0+58;ctx.strokeStyle='rgba(255,233,173,.9)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(cx2,cy2,30,0,6.29);ctx.stroke();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,r1=i%2?15:28;
+   ctx.beginPath();ctx.moveTo(cx2,cy2);ctx.lineTo(cx2+Math.cos(a)*r1,cy2+Math.sin(a)*r1);ctx.stroke();}
+  label(cx2,cy2-38,'N',16,'#ffe9ad');}
  ctx.fillStyle='#57b3c9';ctx.beginPath();ctx.ellipse(x0+LAKE.x*kx,y0+LAKE.y*ky,LAKE.rx*kx,LAKE.ry*ky,0,0,6.29);ctx.fill();
  ctx.fillRect(x0+3980*kx,y0+1400*ky,220*kx,1600*ky);
  ctx.strokeStyle='#f4ead2';ctx.lineWidth=full?5:3;ctx.lineJoin='round';ctx.beginPath();
@@ -519,15 +598,20 @@ function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*
  const ents=[];
  for(const p of props)ents.push({y:p.y,f:()=>drawProp(p)});
  LANDMARKS.forEach((L,i)=>ents.push({y:L.y+8,f:()=>drawLandmark(L,i)}));
- for(const n of npcs)ents.push({y:n.y,f:()=>drawPerson(SX(n.x),SY(n.y),
+ for(const n of npcs)ents.push({y:n.y,f:()=>{drawPerson(SX(n.x),SY(n.y),
   {walk:Math.sin(G.t*1.6+n.ph)*0.35,face:P.x>=n.x?1:-1,coat:`hsl(${n.hue},52%,42%)`,
-   trim:'#ffd873',hair:'#3a2c20',hat:`hsl(${n.hue},60%,30%)`,name:n.name})});
+   trim:'#ffd873',hair:'#3a2c20',hat:`hsl(${n.hue},60%,30%)`,name:n.name});
+  if(!G.talked.has(n.name)){const bx=SX(n.x)+52,by=SY(n.y)-172+Math.sin(G.t*2.6+n.ph)*4;
+   ctx.fillStyle='rgba(255,250,238,.94)';ctx.beginPath(); // story bubble: unmet keeper
+   ctx.roundRect(bx-15,by-14,30,26,9);ctx.fill();
+   ctx.beginPath();ctx.moveTo(bx-9,by+11);ctx.lineTo(bx-16,by+22);ctx.lineTo(bx+1,by+12);
+   ctx.closePath();ctx.fill();label(bx,by+5,'💬',15);}}});
  for(const a of animals)ents.push({y:a.y,f:()=>drawAnimal(a)});
  for(const s of shards)ents.push({y:s.y-30,f:()=>drawShard(s)});
  ents.push({y:CART.y+4,f:drawCart});
  ents.push({y:P.y+6,f:()=>drawPerson(SX(P.x),SY(P.y),
   {walk:P.walk,face:P.face,hop:P.hop,coat:'#c0392b',trim:'#ffd873',hair:'#5b3418',
-   scarf:'#37d0a0',bell:true,name:'Wren — bell-runner'})});
+   scarf:'#37d0a0',bell:true,name:'Wren'})}); // short label: long one collided with keeper names
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
  // butterflies looping over the meadows, wings flapping
  for(const bf of butterflies){const bx=SX(bf.x+Math.sin(G.t*0.7+bf.ph)*66);
@@ -546,6 +630,20 @@ function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*
    ctx.closePath();ctx.fill();ctx.restore();
    label(ax,ay-26,`${L.icon} ${d}m`,16,'#ffd873');}}
  drawSky();
+ // drifting petals/leaves in the near foreground + a soft vignette give the flat
+ // top-down scene depth; petals tint with the biome Wren is standing in
+ const petalCols={'Saltmarsh Landing':'#ffe3ee','Pinewood Hollow':'#a5d8a0','Sunflower Steppe':'#ffd166',
+  'Red Canyon':'#ff9e6b','Snowcap Shrine':'#ffffff','Lantern Harbor':'#ffe9ad'};
+ const pc=petalCols[biomeAt(P.x,P.y).name]||'#ffe3ee';
+ for(let i=0;i<34;i++){const px=((i*197+G.t*(26+(i%5)*7))%(W+80))-40;
+  const py=((i*151+G.t*(15+(i%4)*6))%(H+60))-30+Math.sin(G.t*2.1+i*1.7)*13;
+  ctx.save();ctx.translate(px,py);ctx.rotate(G.t*1.4+i);
+  ctx.globalAlpha=0.5+0.4*Math.sin(G.t*3+i*2.3);
+  ellipse(0,0,7,3.6,pc);ctx.restore();}
+ ctx.globalAlpha=1;
+ const vg=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.95);
+ vg.addColorStop(0,'rgba(8,20,28,0)');vg.addColorStop(1,'rgba(8,20,28,.30)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  drawMap(W-252,H-252,236,168,false); // minimap above the clock panel
  if(G.map){ctx.fillStyle='rgba(4,16,24,.72)';ctx.fillRect(0,0,W,H);
   drawMap(150,122,W-300,H-236,true);
