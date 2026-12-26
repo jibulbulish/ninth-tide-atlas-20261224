@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:#07141d;overflow:hidden;font-family:Ge
 </style></head><body><div id="wrap"><canvas id="c" width="1280" height="720"></canvas>
 <div id="hud">
 <div id="title" class="panel"><h1>Ninth Tide Atlas</h1><p>one valley · six biomes · nine tide-bells · a sail-cart</p></div>
-<div id="quest" class="panel"><b id="qhead">Quest — Ring the Ninth Tide</b><div id="qtext"></div><div id="bar"><div id="fill"></div></div></div>
+<div id="quest" class="panel"><b id="qhead">Quest — Ring the Ninth Tide</b><div id="pips" style="font-size:17px;letter-spacing:3px;margin-top:2px"></div><div id="qtext"></div><div id="bar"><div id="fill"></div></div></div>
 <div id="keys" class="panel"><b>WASD / arrows</b> walk &nbsp; <b>Shift</b> run &nbsp; <b>E</b> talk · ring · board cart<br><b>M</b> atlas map &nbsp; <b>Space</b> hop / sail gust &nbsp; <b>P</b> pause &nbsp; <b>R</b> restart</div>
 <div id="toast" class="panel"></div>
 <div id="clock" class="panel"><b id="tod">Morning</b><br><span id="where">Saltmarsh Landing</span></div>
@@ -109,6 +109,8 @@ function toast(s,secs=3.4){G.toast=s;G.toastT=secs;const el=document.getElementB
 function questText(){if(G.won)return'The ninth tide is in. The harbor lanterns burn for you, Wren. Free-roam the atlas — press R to walk it again.';
  const L=LANDMARKS[G.bell];return`Follow the stone route to <b>${L.icon} ${L.name}</b> and ring tide-bell ${G.bell+1} of 9 (E). Atlas shards ${G.shards}/24 · keepers met ${G.talked.size}/9.`;}
 function refreshQuest(){document.getElementById('qtext').innerHTML=questText();
+ document.getElementById('pips').innerHTML=LANDMARKS.map((L,i)=>
+  `<span title="${L.name}" style="opacity:${i<G.bell?1:i===G.bell?0.95:0.35}">${i<G.bell?'🔔':i===G.bell?'🔔':'○'}</span>`).join('');
  document.getElementById('fill').style.width=((G.bell/9)*78+(G.shards/24)*22)+'%';}
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;G.started=true;
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
@@ -532,6 +534,16 @@ function drawSky(){const tint=skyTint();
    ctx.fillStyle=`rgba(255,255,240,${na*(0.4+0.6*Math.abs(Math.sin(G.t*2+i)))})`;
    ctx.fillRect(x,y,2.4,2.4);}
   ellipse(W-150,86,34,34,'rgba(245,240,210,.95)');ellipse(W-162,78,30,30,`rgba(30,45,95,${na})`);
+  // aurora ribbons over the snowcap night + occasional shooting star
+  for(let band=0;band<3;band++){ctx.beginPath();
+   for(let x=0;x<=W;x+=32){const y=52+band*34+Math.sin(x*0.006+G.t*0.7+band*1.9)*26
+     +Math.sin(x*0.017-G.t*1.3)*9;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+   ctx.strokeStyle=[`rgba(80,255,190,${na*0.30})`,`rgba(90,200,255,${na*0.22})`,
+    `rgba(190,120,255,${na*0.16})`][band];ctx.lineWidth=17-band*4;
+   ctx.lineCap='round';ctx.stroke();}
+  const shoot=(G.t%9);if(shoot<0.7){const sx3=W*0.72-shoot*420,sy3=60+shoot*190;
+   ctx.strokeStyle=`rgba(255,255,240,${na*(0.7-shoot)})`;ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(sx3,sy3);ctx.lineTo(sx3+74,sy3-34);ctx.stroke();}
   for(let i=0;i<42;i++){const x=(i*211+G.t*22)%W,y=H*0.45+((i*131)%(H*0.5))+Math.sin(G.t*2.2+i)*12;
    ellipse(x,y,3,3,`rgba(255,240,150,${na*(0.35+0.65*Math.abs(Math.sin(G.t*3+i*2)))})`);}}
  if(G.day>0.55&&G.day<0.86){const sx2=W*0.82,sy2=H*(0.62-(G.day-0.55)*1.1);
@@ -630,6 +642,34 @@ function draw(){OX=G.shake?Math.sin(G.t*70)*G.shake*9:0;OY=G.shake?Math.cos(G.t*
    ctx.closePath();ctx.fill();ctx.restore();
    label(ax,ay-26,`${L.icon} ${d}m`,16,'#ffd873');}}
  drawSky();
+ // compass ribbon: cardinal ticks scroll with facing, gold marker = next bell
+ {const cw=430,cx0=W/2-cw/2,cy0=16;ctx.fillStyle='rgba(7,20,29,.62)';
+  ctx.beginPath();ctx.roundRect(cx0,cy0,cw,30,15);ctx.fill();
+  ctx.strokeStyle='rgba(232,200,122,.55)';ctx.lineWidth=1.5;ctx.stroke();
+  const dirs=[['N',-Math.PI/2],['NE',-Math.PI/4],['E',0],['SE',Math.PI/4],
+   ['S',Math.PI/2],['SW',3*Math.PI/4],['W',Math.PI],['NW',-3*Math.PI/4]];
+  const bx=a=>{let b=a+Math.PI/2;while(b>Math.PI)b-=2*Math.PI;
+   while(b<-Math.PI)b+=2*Math.PI;return W/2+b/Math.PI*cw/2;};
+  for(const[txt,a]of dirs){const x=bx(a);
+   if(x<cx0+18||x>cx0+cw-18)continue;
+   label(x,cy0+20,txt,txt.length>1?12:15,txt==='N'?'#ff8a5c':'#cfe8dd');}
+  if(!G.won){const L=LANDMARKS[G.bell],a=Math.atan2(L.y-P.y,L.x-P.x);
+   const x=clamp(bx(a),cx0+16,cx0+cw-16);
+   label(x,cy0+21,'◆',16,'#ffd873');}
+  label(W/2,cy0+21,'▽',13,'#ffffff');
+  // distance chip under the ribbon: next bell name + metres, always readable
+  if(!G.won){const L=LANDMARKS[G.bell],d=Math.round(dist(P.x,P.y,L.x,L.y));
+   const txt=`${L.icon} ${L.name} · ${d}m`,tw=ctx.measureText(txt).width+120;
+   ctx.fillStyle='rgba(7,20,29,.62)';ctx.beginPath();
+   ctx.roundRect(W/2-tw/2,cy0+36,tw,24,12);ctx.fill();
+   ctx.strokeStyle='rgba(232,200,122,.45)';ctx.lineWidth=1;ctx.stroke();
+   label(W/2,cy0+52,txt,14,'#ffe9ad');}}
+ // collection counters under the title panel: shards + keepers met
+ {const txt=`✦ ${G.shards}/24 shards    💬 ${G.talked?G.talked.size:0}/9 keepers`;
+  ctx.fillStyle='rgba(7,20,29,.62)';ctx.beginPath();
+  ctx.roundRect(16,104,252,28,14);ctx.fill();
+  ctx.strokeStyle='rgba(232,200,122,.45)';ctx.lineWidth=1;ctx.stroke();
+  label(142,123,txt,15,'#cfe8dd');}
  // drifting petals/leaves in the near foreground + a soft vignette give the flat
  // top-down scene depth; petals tint with the biome Wren is standing in
  const petalCols={'Saltmarsh Landing':'#ffe3ee','Pinewood Hollow':'#a5d8a0','Sunflower Steppe':'#ffd166',
